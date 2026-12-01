@@ -232,15 +232,83 @@ end
 end FelixRadical
 end
 
+section
+namespace FelixRadical
+open Finset Set Real
+
+/-- Retain the chosen columns and extend the coefficient vector by zero. -/
+theorem prescribed_subfamily {m n : ℕ} (A : ℝ → Fin n → ℝ) (D : ℝ → Prop)
+    (e : Fin m ↪ Fin n) (s : Finset ℝ) (hc : s.card+1=m) (hs : ∀x∈s,D x)
+    (h : nonsingular D (fun x j => A x (e j))) :
+    ∃ k : Fin n → ℝ,k≠0 ∧ zeros D A k=(s:Set ℝ) := by
+  classical
+  obtain ⟨v,hv,hzero⟩ := prescribed h s hc hs
+  let K (i : Fin n) := ∑j : Fin m, if e j=i then v j else 0
+  have hK (j) : K (e j)=v j := by simp [K,e.injective.eq_iff]
+  have hev (x) : eval A K x=eval (fun y j => A y (e j)) v x := by
+    simp only [eval,K,Finset.sum_mul,ite_mul,zero_mul]
+    rw [Finset.sum_comm]
+    simp
+  refine ⟨K,fun h => hv (funext (fun j => (hK j).symm.trans (congrFun h (e j)))),?_⟩
+  simpa only [zeros,hev] using hzero
+
+theorem paired_all_counts {n : ℕ} (a b : Fin n → ℝ) (hab : ∀j,a j < b j)
+    (hsep : ∀j l,j < l → b j≤a l) (s : Finset ℝ) (hc : s.card < n)
+    (hs : ∀x∈s,∀j,b j≤x) :
+    ∃ k : Fin n → ℝ, k≠0 ∧ zeros (fun x => ∀j,b j≤x)
+      (fun x j => √(x-a j)-√(x-b j)) k=(s:Set ℝ) := by
+  let e := Fin.castLEOrderEmb (show s.card+1≤n by omega)
+  apply prescribed_subfamily _ _ e.toEmbedding s rfl hs
+  intro x hx hd k hk
+  exact pair_zero (a ∘ e) (b ∘ e) x k (fun j => hab _) (fun j l h => hsep _ _ (e.strictMono h)) hx
+    (fun j i => hd i _) hk
+
+private theorem single_one {n : ℕ} (hn : 2≤n) (a : Fin n → ℝ) (ha : StrictMono a)
+    (e : Fin 1 → Fin n) (he : (e 0).val=0) :
+    nonsingular (fun x => ∀j,a j≤x) (fun x j => √(x-a (e j))) := by
+  intro x _ hx k hk j
+  have hp : 0 < √(x 0-a (e 0)) := sqrt_pos.mpr (sub_pos.mpr
+    ((ha (show e 0 < (⟨1,by omega⟩ : Fin n) by change (e 0).val < 1;omega)).trans_le (hx 0 _)))
+  have h := hk 0
+  simp only [eval,Fin.sum_univ_one] at h
+  fin_cases j
+  exact (mul_eq_zero.mp h).resolve_right hp.ne'
+
+theorem single_all_counts {n : ℕ} (hn : 2≤n) (a : Fin n → ℝ) (ha : StrictMono a)
+    (s : Finset ℝ) (hc : s.card < n) (hs : ∀x∈s,∀j,a j≤x) :
+    ∃ k : Fin n → ℝ, k≠0 ∧ zeros (fun x => ∀j,a j≤x)
+      (fun x j => √(x-a j)) k=(s:Set ℝ) := by
+  let m := s.card+1
+  have hm : 0 < m := Nat.succ_pos _
+  have hmn : m ≤ n := by dsimp [m];omega
+  suffices H : ∀ (d : ℕ) (hd : 0 < d) (hdn : d≤n) (hcard : s.card+1=d),
+      ∃ k : Fin n → ℝ,k≠0 ∧ zeros (fun x => ∀j,a j≤x) (fun x j => √(x-a j)) k=(s:Set ℝ) from H m hm hmn rfl
+  intro d hd hdn hcard
+  let e := Fin.castLEOrderEmb hdn
+  apply prescribed_subfamily _ _ e.toEmbedding s hcard hs
+  by_cases h2 : 2≤d
+  · intro x hx hxD k hzero
+    exact power_half_zero h2 (a ∘ e) x k (ha.comp e.strictMono) hx (fun j i => hxD i _)
+      (fun i => by simp only [←sqrt_eq_rpow,Function.comp_apply]; exact hzero i)
+  · have h1 : d=1 := by omega
+    clear hcard
+    subst d
+    exact single_one hn a ha (Fin.castLEOrderEmb hdn) rfl
+
+end FelixRadical
+end
+
 namespace FelixRadical
 
-private theorem sharp_of_nonsingular {n : ℕ} {D : ℝ → Prop} {A : ℝ → Fin n → ℝ}
-    (h : nonsingular D A) : OMA.S_mo_447673.SharpRootCount D A := by
+private theorem sharp_of_all_counts {n : ℕ} {D : ℝ → Prop} {A : ℝ → Fin n → ℝ}
+    (h : nonsingular D A)
+    (hfull : ∀ (s : Finset ℝ), s.card < n → (∀ x ∈ s, D x) →
+      ∃ k : Fin n → ℝ, k ≠ 0 ∧ zeros D A k = (s : Set ℝ)) : OMA.S_mo_447673.SharpRootCount D A := by
   constructor
   · intro k hk s hs
     exact bound h k hk s (fun x hx => hs x hx)
   · intro s hn hs
-    obtain ⟨k,hk,he⟩ := prescribed h s hn hs
+    obtain ⟨k,hk,he⟩ := hfull s hn hs
     exact ⟨k,hk,fun x => Set.ext_iff.mp he x⟩
 
 end FelixRadical
@@ -253,12 +321,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_447673.main := by
     exact mul_ne_zero hk (sub_ne_zero.mpr (Real.sqrt_lt_sqrt (sub_nonneg.mpr hbx) (by linarith)).ne')
   · intro n hn a b hab hsep
     constructor
-    · apply FelixRadical.sharp_of_nonsingular
+    · have ha : StrictMono a := fun i j hij => (hab i).trans (hsep i j hij)
+      apply FelixRadical.sharp_of_all_counts _ (FelixRadical.single_all_counts hn a ha)
       intro x hx hdom k hz
-      apply FelixRadical.power_half_zero hn a x k (fun i j hij => (hab i).trans (hsep i j hij)) hx
-        (fun j i => hdom i j)
+      apply FelixRadical.power_half_zero hn a x k ha hx (fun j i => hdom i j)
       simpa only [FelixRadical.eval,Real.sqrt_eq_rpow] using hz
-    · apply FelixRadical.sharp_of_nonsingular
+    · have hs : ∀ i j, i < j → b i ≤ a j := fun i j h => (hsep i j h).le
+      apply FelixRadical.sharp_of_all_counts _ (FelixRadical.paired_all_counts a b hab hs)
       intro x hx hdom k hz
-      exact FelixRadical.pair_zero a b x k hab (fun i j h => (hsep i j h).le) hx
+      exact FelixRadical.pair_zero a b x k hab hs hx
         (fun j i => hdom i j) hz

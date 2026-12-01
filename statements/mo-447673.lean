@@ -12,12 +12,12 @@ Zeros are distinct and the rays include their endpoints.
 namespace OMA.S_mo_447673
 
 /-- Every nonzero coefficient vector has at most n−1 distinct zeros on D.
-Every prescribed set of exactly n−1 points in D is its entire zero set
+Every prescribed set of fewer than n points in D is its entire zero set
 for a suitable nonzero coefficient vector. -/
 def SharpRootCount {n : ℕ} (D : ℝ → Prop) (A : ℝ → Fin n → ℝ) : Prop :=
   (∀ k : Fin n → ℝ, k ≠ 0 → ∀ s : Finset ℝ,
     (∀ x ∈ s, D x ∧ (∑ j, k j * A x j) = 0) → s.card < n) ∧
-  (∀ s : Finset ℝ, s.card+1 = n → (∀ x ∈ s, D x) →
+  (∀ s : Finset ℝ, s.card < n → (∀ x ∈ s, D x) →
     ∃ k : Fin n → ℝ, k ≠ 0 ∧ ∀ x, (D x ∧ (∑ j, k j * A x j) = 0) ↔ x ∈ s)
 
 theorem main :
