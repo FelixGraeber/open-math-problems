@@ -82,7 +82,7 @@ private lemma assemble_surj : Function.Surjective (assemble n) := by
       have h : i.val ≠ j.val := fun he => hij (Subtype.ext he)
       simp [v,Set.domRestrict,real_inner_smul_left,real_inner_smul_right,x.2.1 h]
   obtain ⟨B,hB⟩ := hv.exists_orthonormalBasis_extension_of_card_eq (by simp [E])
-  let frame : Frame n := ⟨fun i => ⟨B i, by simp [Metric.mem_sphere]⟩,
+  let frame : Frame n := ⟨fun i => ⟨B i, by simp⟩,
     B.orthonormal.2⟩
   let lens : Delta n := ⟨fun i => ‖x.val i‖, fun i => norm_nonneg _,x.2.2⟩
   refine ⟨(frame,lens), Subtype.ext (funext fun i => ?_)⟩
@@ -130,7 +130,7 @@ end FelixOrthCols
 open FelixOrthCols OMA.S_mo_334378 in
 theorem OMA.solution : type_of% @OMA.S_mo_334378.main := by
   intro n
-  letI := frame_compact n
+  let _ := frame_compact n
   exact ⟨⟨polar n, fun _ => rfl⟩, assemble n,
     Topology.IsQuotientMap.of_surjective_continuous assemble_surj assemble_cont,
     fun _ => rfl, assemble_fiber⟩
