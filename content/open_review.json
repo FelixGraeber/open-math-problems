@@ -39678,7 +39678,13 @@
   },
   "mo-315215": {
    "date": "2026-11-30",
-   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open. The source asks for a minimizer of the sum of two off-diagonal Frobenius norms under arbitrary invertible simultaneous similarity. The registered theorem proves preservation of commutativity and contains neither the objective nor a minimizer. The linked Lean counterexample gives two nonnormal, noncommuting 2×2 matrices whose objective has infimum zero and never attains it.",
+   "evidence": [
+    "https://mathoverflow.net/questions/315215/approximate-simultaneous-diagonalization-of-non-hermitian-matrices",
+    "https://github.com/lefttosolve2/open-math-agents/pull/97972",
+    "https://github.com/FelixGraeber/open-math-problems/blob/84d17afbc3d6beecc77bcc3da6a8846a80d1fec4/statements/mo-315215.lean",
+    "https://github.com/FelixGraeber/open-math-problems/blob/84d17afbc3d6beecc77bcc3da6a8846a80d1fec4/proofs/mo-315215.lean"
+   ]
   },
   "mo-315969": {
    "date": "2026-11-30",
