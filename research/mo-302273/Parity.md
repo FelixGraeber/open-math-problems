@@ -1,0 +1,11 @@
+### Pairing odd-descent and even-descent tables for every number of columns
+
+Write $D_N$ for the excess of even over odd tables in WunderNatur's [two-row problem](https://mathoverflow.net/questions/302273). For every $N$,
+$$4^{2N}D_N\;\ge\;(2N)!.$$
+Thus ordering each parity class lexicographically and assigning the $j$th odd table to the $j$th even one pairs every odd table with a distinct even table. There is at least one even table left over. The estimate is a lower bound. The exact generating function and recurrence are in the accompanying proof.
+
+Here is a short proof of the inequality. Give every cell an independent uniform label on $[0,1]$ and replace labels by their ranks. This produces each of the $(2N)!$ tables with the same probability. Condition on both labels in columns $1,3,5,\ldots$. The two labels in each remaining column enter the product of comparison signs in exactly the same way, and all those labels are conditionally independent. The conditional expected sign is therefore a product of squares and is nonnegative. Reversing all four comparisons between two adjacent columns preserves their product, so the signs may always be oriented towards the conditioned columns.
+
+There is an explicit event on which these squares are bounded away from zero. Require all conditioned labels to lie in $[0,1/4]$. For a single unconditioned cell, every comparison contributes $+1$ whenever its label exceeds $1/4$ in the chosen orientation. Everywhere else the product is at least $-1$. Its conditional mean is therefore at least $3/4-1/4=1/2$. If there are $u$ conditioned and $v$ unconditioned cells, the unconditional expected sign is at least $4^{-u}2^{-v}\ge 4^{-2N}$. Multiplying by $(2N)!$ gives the result.
+
+The formal proof uses only finite sums. It assigns labels in a grid of $4m$ values, factors the unrestricted signed sum into squares, bounds the repeated-label assignments by $(2N)^2(4m)^{2N-1}$, and groups the remaining assignments by their increasing relabeling. The finite estimate gives precisely the factorial bound above for the original row-major permutation statistic. Table definitions and the first three checked values are due to Genbox. FelixGraeber contributed the all-size argument and its formalization with OpenAI Codex.

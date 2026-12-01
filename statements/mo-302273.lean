@@ -1,27 +1,14 @@
 import Mathlib
-
 /-!
-# Permutation statistics in multiple rows
-
-The `2N` numbers `0, ..., 2N-1` are placed in a table with two rows and `N` columns (a
-permutation of them, read row by row: the first `N` entries form the first row). A descent is a
-pair of an entry and an entry of the next column that is smaller than it; an entry that is
-larger than both entries of the next column is counted twice (so the example table
-`[[2,1,5,7],[4,3,6,8]]` has `3` descents).
-
-The question reports the difference between the numbers of such tables with an even and with an
-odd number of descents as `2, 8, 144, 3200, 152320, 8672256, ...`. This formalizes the first
-three values (`N = 1, 2, 3`), as the signed sum `sum (-1)^(descents)` over all tables. (The
-numbers are `0, ..., 2N-1` instead of `1, ..., 2N`, which does not change any comparison.) The
-later values and the question about the exponential generating function are not formalized.
+# Permutation statistics in two rows
 
 Source: https://mathoverflow.net/questions/302273
-
-Formalization: AI-generated with Claude Code (model claude-sonnet-5-5), submitted by @Genbox.
+The source's update asks for a pairing of every odd table with a different even
+table for every number of columns. The comparison statistic and enumeration
+below are the original definitions formalized by Genbox. The all-size bound
+and pairing are formalized for the same objects by FelixGraeber.
 -/
-
 namespace OMA.S_mo_302273
-
 /-- Entry in row `r` (0 or 1), column `c` of the table read from the list `l` row by row. -/
 def cell (N : ℕ) (l : List ℕ) (r c : ℕ) : ℕ := l.getD (r * N + c) 0
 
@@ -35,7 +22,19 @@ def descents (N : ℕ) (l : List ℕ) : ℕ :=
 def signedSum (N : ℕ) : ℤ :=
   (((List.range (2 * N)).permutations').map (fun l => (-1 : ℤ) ^ descents N l)).sum
 
-theorem main : signedSum 1 = 2 ∧ signedSum 2 = 8 ∧ signedSum 3 = 144 := by
-  sorry
+def tableWord {n : ℕ} (σ : Equiv.Perm (Fin n)) := List.ofFn (fun i => (σ i).val)
+abbrev OddTables (n : ℕ) :=
+  {σ : Equiv.Perm (Fin (2*n)) // Odd (descents n (tableWord σ))}
+abbrev EvenTables (n : ℕ) :=
+  {σ : Equiv.Perm (Fin (2*n)) // Even (descents n (tableWord σ))}
 
+/-- A different even table can be assigned to each odd table; some even table
+is left over. The signed excess is at least the fraction 4^(-2n) of all tables. -/
+theorem main :
+    (signedSum 1 = 2 ∧ signedSum 2 = 8 ∧ signedSum 3 = 144) ∧
+    ∀ n : ℕ, 0 < signedSum n ∧
+      (((2*n).factorial : ℤ) ≤ (4:ℤ)^(2*n)*signedSum n) ∧
+      Nonempty (OddTables n ↪ EvenTables n) ∧
+      Fintype.card (OddTables n) < Fintype.card (EvenTables n) := by
+  sorry
 end OMA.S_mo_302273
