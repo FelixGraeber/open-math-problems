@@ -1,59 +1,60 @@
 import Mathlib
 
 /-!
-# A cube-net packing within twelve squares of a 12 by 12 rectangle
+# The minimum edit distance of a cube-net packing to a 12 × 12 square
 
-Source: https://math.stackexchange.com/questions/104012
-Formalization: AI-generated with Codex (model gpt-6.2), submitted by @Genbox.
+Source: https://math.stackexchange.com/questions/104012/cube-nets-hexomino-tilings
+Question by Roberto Schneier. Formalization with Codex for Felix Graeber.
 
-There are twenty-two disjoint cube nets inside the board. A tile lists
-its squares in a connected order and gives the frame of each square
-when folded. Neighboring squares are related by the required
-quarter-turn, and the six outward normals are distinct. The packing
-covers 132 squares and has no protrusions.
+A placement may use any of the eleven free cube nets, in any grid orientation
+and at any integer translation. The pieces of a packing must be pairwise
+disjoint. A cell of the square left empty and an occupied cell outside the
+square each contribute one to the edit distance.
 -/
 
 namespace OMA.S_mse_104012
 
 abbrev Cell := ℤ × ℤ
-abbrev Axis := ℤ × ℤ × ℤ
-abbrev Frame := Axis × Axis × Axis
-abbrev Face := Cell × Frame
-abbrev Tile := List Face
 
-def negAxis (a : Axis) : Axis := (-a.1,-a.2.1,-a.2.2)
+/-- One representative of each of the eleven free hexominoes folding to a cube. -/
+def prototype : Fin 11 → Finset Cell := ![
+  {(0,0), (0,1), (0,2), (1,1), (2,1), (3,1)},
+  {(0,0), (0,1), (0,2), (1,2), (1,3), (1,4)},
+  {(0,0), (0,1), (1,1), (1,2), (1,3), (2,1)},
+  {(0,0), (0,1), (1,1), (1,2), (1,3), (2,2)},
+  {(0,0), (0,1), (1,1), (1,2), (1,3), (2,3)},
+  {(0,0), (0,1), (1,1), (1,2), (2,1), (3,1)},
+  {(0,0), (0,1), (1,1), (1,2), (2,2), (2,3)},
+  {(0,0), (0,1), (1,1), (2,1), (2,2), (3,1)},
+  {(0,0), (0,1), (1,1), (2,1), (3,1), (3,2)},
+  {(0,1), (1,0), (1,1), (1,2), (1,3), (2,1)},
+  {(0,1), (1,0), (1,1), (1,2), (1,3), (2,2)}]
 
-def baseFrame : Frame := ((1,0,0),(0,1,0),(0,0,1))
+/-- All eight symmetries of the square lattice that fix the origin. -/
+def orient (r : Fin 8) (p : Cell) : Cell :=
+  ![(p.1, p.2), (-p.2, p.1), (-p.1, -p.2), (p.2, -p.1),
+    (-p.1, p.2), (-p.2, -p.1), (p.1, -p.2), (p.2, p.1)] r
 
-def turn (u v : Cell) (f : Frame) : Option Frame :=
-  let d := (v.1-u.1, v.2-u.2)
-  let (a,b,c) := f
-  if d = (1,0) then some (negAxis c,b,a)
-  else if d = (-1,0) then some (c,b,negAxis a)
-  else if d = (0,1) then some (a,negAxis c,b)
-  else if d = (0,-1) then some (a,c,negAxis b)
-  else none
+structure Placement where
+  shape : Fin 11
+  orientation : Fin 8
+  shift : Cell
+  deriving DecidableEq
 
-def connected (seen : List Face) : List Face → Bool
-  | [] => true
-  | f::fs => (seen.any fun g => (turn g.1 f.1 g.2).isSome) && connected (f::seen) fs
+def cells (p : Placement) : Finset Cell :=
+  (prototype p.shape).image fun z => orient p.orientation z + p.shift
 
-def foldable (tile : Tile) : Prop :=
-  tile.length = 6 ∧
-  tile.head?.map Prod.snd = some baseFrame ∧
-  connected (tile.take 1) (tile.drop 1) = true ∧
-  (tile.map fun f => f.2.2.2).Nodup ∧
-  (tile.all fun f => tile.all fun g =>
-    match turn f.1 g.1 f.2 with
-    | none => true
-    | some fr => decide (fr = g.2)) = true
+def Valid (P : Finset Placement) : Prop :=
+  ∀ p ∈ P, ∀ q ∈ P, p ≠ q → Disjoint (cells p) (cells q)
 
-def cells (tiles : List Tile) : List Cell := tiles.flatMap (List.map Prod.fst)
+def board : Finset Cell :=
+  ((Finset.range 12) ×ˢ (Finset.range 12)).image fun p => ((p.1 : ℤ), (p.2 : ℤ))
 
-theorem main : ∃ tiles : List Tile,
-    tiles.length = 22 ∧ (∀ tile ∈ tiles, foldable tile) ∧
-    (cells tiles).Nodup ∧ (cells tiles).length = 132 ∧
-    ∀ c ∈ cells tiles, 0 ≤ c.1 ∧ c.1 < 12 ∧ 0 ≤ c.2 ∧ c.2 < 12 := by
+def distance (P : Finset Placement) : ℕ :=
+  let U := P.biUnion cells
+  (board \ U).card + (U \ board).card
+
+theorem main : IsLeast {d : ℕ | ∃ P : Finset Placement, Valid P ∧ distance P = d} 4 := by
   sorry
 
 end OMA.S_mse_104012
