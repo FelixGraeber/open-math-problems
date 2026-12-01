@@ -1,36 +1,38 @@
 import Mathlib
 
 /-!
-# Coverage of the 27 grid points by twelve segments
+# Minimum size of a straight-segment tree covering the 27-point grid
 
 Source: https://math.stackexchange.com/questions/4848183
-Formalization: AI-generated with Codex (model gpt-6.2), submitted by @Genbox.
+Formalization: Felix Graeber with Codex.
 
-The question gives twelve segments and asks about optimality. We verify the
-coverage part of the displayed construction: each point of the three by three
-by three grid lies on at least one of the listed segments. The listed segments
-include endpoints outside the box. Rational segment parameters certify coverage
-also for the segments viewed in real three-dimensional space.
+Marco Ripà asks for the minimum size of a tree of straight segments whose union
+contains all of {0,1,2}³. The endpoints may be arbitrary points of real
+three-dimensional space. The upper bound is witnessed by a tree built by attaching
+each new segment to the preceding union at exactly one point. The lower bound
+applies to every connected covering by straight segments, allowing cycles,
+overlaps and degenerate segments.
 -/
 
 namespace OMA.S_mse_4848183
 
-abbrev Point := ℚ × ℚ × ℚ
+abbrev Vertex := Fin 3 → ℝ
 
-def ends : Fin 12 → Point × Point :=
-  ![((0,0,0),(0,4,0)), ((0,4,0),(2,0,2)),
-    ((0,0,1),(0,2,1)), ((0,1,1),(2,1,1)),
-    ((2,0,1),(2,2,1)), ((2,1,0),(2,1,2)),
-    ((1,2,0),(1,0,0)), ((1,0,0),(2,2,2)),
-    ((1,0,2),(1,2,2)), ((1,2,2),(2,0,0)),
-    ((0,2,2),(0,-2,2)), ((0,-2,2),(2,2,0))]
+/-- The union of the segments covers the 27 specified points. -/
+def CoversGrid {n : ℕ} (a b : Fin n → Vertex) : Prop :=
+  ∀ x y z : Fin 3, ∃ i : Fin n,
+    ![(x.val : ℝ), (y.val : ℝ), (z.val : ℝ)] ∈ segment ℝ (a i) (b i)
 
-def pointOn (i : Fin 12) (t : ℚ) : Point :=
-  let (a,b) := ends i
-  (a.1 + t*(b.1-a.1), a.2.1 + t*(b.2.1-a.2.1), a.2.2 + t*(b.2.2-a.2.2))
+/-- Glue nondegenerate segments, each along a single point of the preceding union. -/
+def IsSegmentTree {n : ℕ} (a b : Fin n → Vertex) : Prop :=
+  0 < n ∧ (∀ i, a i ≠ b i) ∧
+    ∀ i : Fin n, 0 < i.val → ∃! p : Vertex, p ∈ segment ℝ (a i) (b i) ∧
+      ∃ j : Fin n, j < i ∧ p ∈ segment ℝ (a j) (b j)
 
-theorem main : ∀ x y z : Fin 3, ∃ i : Fin 12, ∃ t : ℚ,
-    0 ≤ t ∧ t ≤ 1 ∧ pointOn i t = ((x.val : ℚ), (y.val : ℚ), (z.val : ℚ)) := by
+theorem main :
+    (∃ a b : Fin 11 → Vertex, IsSegmentTree a b ∧ CoversGrid a b) ∧
+    (∀ n : ℕ, n ≤ 10 → ∀ a b : Fin n → Vertex,
+      IsConnected (⋃ i, segment ℝ (a i) (b i)) → ¬ CoversGrid a b) := by
   sorry
 
 end OMA.S_mse_4848183
